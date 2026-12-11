@@ -81,11 +81,6 @@ module Axe
         Audit.new to_js, Results.new(results)
       end
 
-      # [Ferrum] DEPRECATION: Ferrum::Frame#evaluate_func will be removed in Ferrum 0.21. Use #evaluate, which takes a function declaration: evaluate("function(a, b) { return a + b }", 1, 2). For on:, use node.evaluate.
-      #   called from /Users/Alexander.OMahoney/Dev/GitHub/axe-core-gems/packages/axe-core-api/lib/webdriver_script_adapter/exec_eval_script_adapter.rb:37
-      # [Ferrum] DEPRECATION: Ferrum::Frame#evaluate_async will be removed in Ferrum 0.21. Use #evaluate, which waits for a returned promise, instead of calling the last of `arguments`: evaluate("await new Promise(resolve => setTimeout(resolve, 100))", timeout: 2).
-      #   called from /Users/Alexander.OMahoney/Dev/GitHub/axe-core-gems/packages/axe-core-api/lib/webdriver_script_adapter/execute_async_script_adapter.rb:99
-
       private
 
       def audit(page)

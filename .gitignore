@@ -16,7 +16,8 @@ rdoc
 *.log
 .ruby-version
 bin/
-node_modules/
+node_modules/*
+!node_modules/axe-core/
 vendor/
 .idea/
 tmp/
