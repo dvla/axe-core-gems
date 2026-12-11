@@ -28,7 +28,7 @@ module Axe
     def initialize
       @page = :page
       @skip_iframes = nil
-      @jslib_path = get_root + "/node_modules/axe-core/axe.min.js"
+      @jslib_path = get_root + "/vendor/axe.min.js"
     end
 
     # jslib

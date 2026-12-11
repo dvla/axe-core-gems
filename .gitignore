@@ -16,8 +16,8 @@ rdoc
 *.log
 .ruby-version
 bin/
-node_modules/*
-!node_modules/axe-core/
-vendor/
+node_modules
+vendor/*
+!vendor/axe.min.js
 .idea/
 tmp/
