@@ -1,8 +1,9 @@
 {
   "name": "axe-core-gems",
-  "version": "4.11.1",
+  "version": "4.14.0",
   "license": "MPL-2.0",
   "private": true,
+  "packageManager": "pnpm@12.26.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dequelabs/axe-core-gems.git"
@@ -13,6 +14,6 @@
   "devDependencies": {
     "axe-test-fixtures": "github:dequelabs/axe-test-fixtures#v1",
     "commit-and-tag-version": "^11.2.4",
-    "conventional-changelog-cli": "^2.2.2"
+    "conventional-changelog-cli": "^5.0.0"
   }
 }

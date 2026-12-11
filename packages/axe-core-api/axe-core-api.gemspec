@@ -24,10 +24,6 @@ Gem::Specification.new do |spec|
   ]
 
   spec.add_dependency "dumb_delegator"
-  # ostruct and bigdecimal are no longer part of Ruby stdlib (from 3.5) which are used by virtus; including them to ensure compatibility
-  spec.add_dependency "ostruct"
-  spec.add_dependency "bigdecimal"
-  spec.add_dependency "virtus"
 
   spec.add_development_dependency "bundler", "~> 2.1"
   spec.add_development_dependency "capybara"

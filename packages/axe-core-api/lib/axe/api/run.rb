@@ -31,6 +31,10 @@ module Axe
         Audit.new(to_js, Results.new(results))
       end
 
+      def iframes?
+        JSON.parse(@options.to_json)["iframes"] != false
+      end
+
       def analyze_post_43x(page, lib)
         puts "Entering analyze_post_43x"
 
@@ -76,6 +80,11 @@ module Axe
 
         Audit.new to_js, Results.new(results)
       end
+
+      # [Ferrum] DEPRECATION: Ferrum::Frame#evaluate_func will be removed in Ferrum 0.21. Use #evaluate, which takes a function declaration: evaluate("function(a, b) { return a + b }", 1, 2). For on:, use node.evaluate.
+      #   called from /Users/Alexander.OMahoney/Dev/GitHub/axe-core-gems/packages/axe-core-api/lib/webdriver_script_adapter/exec_eval_script_adapter.rb:37
+      # [Ferrum] DEPRECATION: Ferrum::Frame#evaluate_async will be removed in Ferrum 0.21. Use #evaluate, which waits for a returned promise, instead of calling the last of `arguments`: evaluate("await new Promise(resolve => setTimeout(resolve, 100))", timeout: 2).
+      #   called from /Users/Alexander.OMahoney/Dev/GitHub/axe-core-gems/packages/axe-core-api/lib/webdriver_script_adapter/execute_async_script_adapter.rb:99
 
       private
 
@@ -347,8 +356,9 @@ module Axe
         start = Time.now
         script = <<-JS
           const context = arguments[0];
+          const options = arguments[1];
           try {
-            return window.axe.utils.getFrameContexts(context);
+            return window.axe.utils.getFrameContexts(context, options);
           } catch (err) {
             return {
               violations: [],
@@ -360,8 +370,8 @@ module Axe
           }
         JS
 
-        result = page.execute_script_fixed(script, @context) if page.respond_to?(:execute_script_fixed)
-        result = page.evaluate_func(wrap(script, @context), @context) if page.respond_to?(:evaluate_func)
+        result = page.execute_script_fixed(script, @context, @options) if page.respond_to?(:execute_script_fixed)
+        result = page.evaluate_func(wrap(script, @context), @context, @options) if page.respond_to?(:evaluate_func)
 
         puts "get_frame_context_script took #{Time.now - start} seconds"
 

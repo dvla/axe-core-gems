@@ -3,7 +3,6 @@
 .bundle
 .config
 .yardoc
-.idea/
 InstalledFiles
 _yardoc
 coverage
@@ -17,4 +16,7 @@ rdoc
 *.log
 .ruby-version
 bin/
+node_modules/
+vendor/
+.idea/
 tmp/
