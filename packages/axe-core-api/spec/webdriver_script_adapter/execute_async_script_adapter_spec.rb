@@ -72,23 +72,29 @@ module WebDriverScriptAdapter
     end
 
     describe '#execute_async_script_fixed' do
-      context 'Cuprite' do
-        let(:browser) { spy("browser") }
-        let(:driver) { spy("driver", browser:) }
+      context 'Cuprite < 1.0' do
+        let(:browser) { double("browser", class: double(name: "Capybara::Cuprite::Browser"), evaluate_async: :foo) }
+        let(:driver) { double("driver", browser:) }
 
-        before do
-          allow(browser).to receive(:class).and_return(double(name: "Some::Cuprite::Class"))
-          allow(browser).to receive(:evaluate_async).and_return(:foo)
-        end
-
-        it 'passes a 1 second timeout to evaluate_async' do
+        it 'passes a 2 second timeout to evaluate_async' do
           subject.execute_async_script_fixed :bar
-          expect(browser).to have_received(:evaluate_async).with(:bar, 1)
+          expect(browser).to have_received(:evaluate_async).with(:bar, 2)
         end
 
-        it 'should call execute_async_script on the underlying browser' do
+        it 'should call evaluate_async on the underlying browser' do
           subject.execute_async_script_fixed :bar, 1, 2
-          expect(browser).to have_received(:evaluate_async).with(:bar, 1, 1, 2)
+          expect(browser).to have_received(:evaluate_async).with(:bar, 2, 1, 2)
+        end
+      end
+
+      context 'Cuprite 1.0' do
+        let(:frame) { double("frame", class: double(name: "Ferrum::Frame"), evaluate: :foo) }
+        let(:driver) { double("driver", current_frame: frame) }
+
+        it 'should await the callback through evaluate on the current frame with a 2 second timeout' do
+          expect(subject.execute_async_script_fixed "cb()", 1, 2).to eq :foo
+          expect(frame).to have_received(:evaluate)
+            .with(a_string_starting_with("function()").and(including("cb()")), 1, 2, timeout: 2)
         end
       end
 

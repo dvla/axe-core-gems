@@ -92,17 +92,10 @@ module WebDriverScriptAdapter
     end
 
     def execute_async_script_fixed(script, *args)
-      page = __getobj__
-      page = page.driver if page.respond_to?("driver")
-      page = page.browser if page.respond_to?("browser") and not page.browser.is_a?(::Symbol)
+      target = FerrumCompat.script_target(__getobj__)
+      return FerrumCompat.evaluate_async(target, script, 2, *args) if FerrumCompat.cuprite?(target)
 
-      is_cuprite?(page) ? page.evaluate_async(script, 2, *args) : page.execute_async_script(script, *args)
-    end
-
-    private
-
-    def is_cuprite?(page)
-      page.class.name.include?("Cuprite")
+      target.execute_async_script(script, *args)
     end
   end
 

@@ -73,14 +73,9 @@ module WebDriverScriptAdapter
         end
       end
 
-      context "Cuprite" do
-        let(:browser) { spy("browser") }
-        let(:driver) { spy("driver", browser:) }
-
-        before do
-          allow(browser).to receive(:class).and_return(double(name: "Some::Cuprite::Class"))
-          allow(browser).to receive(:evaluate_func).and_return(:baz)
-        end
+      context "Cuprite < 1.0" do
+        let(:browser) { double("browser", class: double(name: "Capybara::Cuprite::Browser"), evaluate_func: :baz) }
+        let(:driver) { double("driver", browser:) }
 
         it "should call evaluate_func on the underlying browser" do
           subject.execute_script_fixed :foo, 1, 2
@@ -88,6 +83,20 @@ module WebDriverScriptAdapter
         end
 
         it "should return the value from evaluate_func" do
+          expect(subject.execute_script_fixed :foo, 1, 2).to eq :baz
+        end
+      end
+
+      context "Cuprite 1.0" do
+        let(:frame) { double("frame", class: double(name: "Ferrum::Frame"), evaluate: :baz) }
+        let(:driver) { double("driver", current_frame: frame) }
+
+        it "should call evaluate on the current frame with a function declaration" do
+          subject.execute_script_fixed :foo, 1, 2
+          expect(frame).to have_received(:evaluate).with("function(arg_0, arg_1) { foo }", 1, 2)
+        end
+
+        it "should return the value from evaluate" do
           expect(subject.execute_script_fixed :foo, 1, 2).to eq :baz
         end
       end

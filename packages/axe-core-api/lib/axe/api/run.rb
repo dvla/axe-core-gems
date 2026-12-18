@@ -7,6 +7,7 @@ require_relative "./context"
 require_relative "./options"
 require_relative "./results"
 require_relative "../core"
+require_relative "../../webdriver_script_adapter/ferrum_compat"
 
 module Axe
   module API
@@ -128,7 +129,7 @@ module Axe
         before_handles = page.window_handles
         begin
           script = "window.open('about:blank', '_blank')"
-          is_cuprite ? driver.execute(script) : driver.execute_script(script)
+          is_cuprite ? ferrum.script_target(page).execute(script) : driver.execute_script(script)
         rescue
           raise StandardError.new "switchToWindow failed. Are you using updated browser drivers? Please check out https://github.com/dequelabs/axe-core-gems/blob/develop/error-handling.md"
         end
@@ -138,13 +139,13 @@ module Axe
 
         if is_cuprite
           start = Time.now
-          driver.switch_to_window new_handle
+          page.switch_to_window new_handle
           puts "switch_to_window took #{Time.now - start} seconds"
 
           ret = yield page
 
-          driver.close_window new_handle
-          driver.switch_to_window @original_window
+          page.close_window new_handle
+          page.switch_to_window @original_window
         else
           driver.switch_to.window new_handle
           driver.get "about:blank"
@@ -162,6 +163,8 @@ module Axe
       end
 
       def window_handle(page)
+        return page.current_window_handle if is_cuprite?(page) && page.respond_to?(:current_window_handle)
+
         page = get_driver page
 
         return page.window_handle if page.respond_to?(:window_handle)
@@ -287,7 +290,11 @@ module Axe
           return axe.utils.shadowSelect(frameSelector);
         JS
 
-        result = page.execute_script_fixed(script, frame_selector)
+        result = if page.respond_to?(:execute_script_fixed)
+                   page.execute_script_fixed(script, frame_selector)
+                 else
+                   ferrum.evaluate_func(page, wrap(script, frame_selector), frame_selector)
+                 end
         puts "axe_shadow_select took #{Time.now - start} seconds"
         result
       end
@@ -318,7 +325,7 @@ module Axe
 
 
         return JSON.parse(page.execute_async_script_fixed(script, context, @options)) if page.respond_to?(:execute_async_script_fixed)
-        return JSON.parse(page.evaluate_async(script, 2, context, @options)) if page.respond_to?(:evaluate_async)
+        return JSON.parse(ferrum.evaluate_async(page, script, 2, context, @options)) if ferrum_evaluates?(page)
 
         raise StandardError.new "The page object does not support async script execution"
       rescue JSON::ParserError, TypeError
@@ -366,7 +373,7 @@ module Axe
         JS
 
         result = page.execute_script_fixed(script, @context, @options) if page.respond_to?(:execute_script_fixed)
-        result = page.evaluate_func(wrap(script, @context), @context, @options) if page.respond_to?(:evaluate_func)
+        result = ferrum.evaluate_func(page, wrap(script, @context), @context, @options) if result.nil? && ferrum_evaluates?(page)
 
         puts "get_frame_context_script took #{Time.now - start} seconds"
 
@@ -384,8 +391,15 @@ module Axe
       def is_cuprite?(page)
         return @is_cuprite if defined?(@is_cuprite)
 
-        driver = get_driver(page)
-        @is_cuprite = driver.respond_to?(:evaluate_func) && driver.respond_to?(:evaluate_async)
+        @is_cuprite = ferrum.cuprite?(get_driver(page))
+      end
+
+      def ferrum
+        ::WebDriverScriptAdapter::FerrumCompat
+      end
+
+      def ferrum_evaluates?(page)
+        page.respond_to?(:evaluate_func) || page.respond_to?(:evaluate)
       end
 
       def js_args

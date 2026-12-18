@@ -166,6 +166,44 @@ module Axe::API
       end
     end
 
+    context 'Cuprite 1.0' do
+      let(:browser) { double("browser", class: double(name: "Ferrum::Browser")) }
+      let(:frame) { double("frame", class: double(name: "Ferrum::Frame"), execute: nil) }
+      let(:page) do
+        double("page", browser:, current_frame: frame, current_window_handle: "original",
+                       switch_to_window: nil, close_window: nil)
+      end
+
+      it "detects Cuprite from the Ferrum browser" do
+        expect(subject.send :is_cuprite?, page).to be true
+      end
+
+      it "does not touch Selenium page load timeouts in analyze_post_43x" do
+        allow(subject).to receive(:run_partial_recursive).and_return([{}])
+        allow(subject).to receive(:within_about_blank_context).and_return({ "violations" => [] })
+
+        expect { subject.analyze_post_43x page, "{}" }.not_to raise_error
+      end
+
+      it "takes the window handle from the driver" do
+        expect(subject.send :window_handle, page).to eq "original"
+      end
+
+      it "opens, uses and closes the about:blank window through the driver" do
+        calls = []
+        allow(page).to receive(:window_handles).and_return(["original"], ["original", "blank"])
+        allow(page).to receive(:switch_to_window) { |handle| calls << [:switch, handle] }
+        allow(page).to receive(:close_window) { |handle| calls << [:close, handle] }
+        subject.instance_variable_set :@original_window, "original"
+
+        result = subject.send(:within_about_blank_context, page) { calls << [:yield] and :done }
+
+        expect(result).to eq :done
+        expect(frame).to have_received(:execute).with("window.open('about:blank', '_blank')")
+        expect(calls).to eq [[:switch, "blank"], [:yield], [:close, "blank"], [:switch, "original"]]
+      end
+    end
+
     context 'Selenium' do
       describe "#run_partial_recursive" do
         let(:context) { spy("context") }
